@@ -4,6 +4,7 @@
 // swift-module-flags-ignorable: -no-verify-emitted-module-interface -formal-cxx-interoperability-mode=off -interface-compiler-version 6.3.3
 import AVFoundation
 import Accelerate
+import AuthenticationServices
 import CommonCrypto
 import CoreGraphics
 import CoreImage
@@ -15,11 +16,13 @@ import CryptoKit
 import DeveloperToolsSupport
 @_exported import Fortface
 import Foundation
+import ImageIO
 import MobileCoreServices
 import Network
 import NetworkExtension
 import PDFKit
 import Photos
+import QuartzCore
 import Security
 import Swift
 import SwiftUI
@@ -29,26 +32,22 @@ import Vision
 import _Concurrency
 import _StringProcessing
 import _SwiftConcurrencyShims
+import os
 import simd
-extension UIKit.UIDevice {
-  @_Concurrency.MainActor @preconcurrency public static let modelName: Swift.String
-}
 public struct FortfaceException : Swift.Error {
-  public let message: Swift.String
-}
-public struct FortfaceStartException : Swift.Error {
   public let message: Swift.String
 }
 @_hasMissingDesignatedInitializers open class FortfaceSDK {
   public static var customizer: Fortface.FortfaceCustomizer
   public static func start(isDebugMode: Swift.Bool) throws -> Swift.String
-  public static func getDebugMode() -> Swift.Bool
+  public static func setDebugOverlay(_ enabled: Swift.Bool)
+  public static func setIadIndexForDebug(_ index: Swift.Int)
   public static func getVersion() -> Swift.String
   public static func getIADVersion() -> Swift.String
   @available(*, deprecated, message: "Use 'setCustomization' com JSON. 'setCustomizer' será removida em uma versão futura.")
   public static func setCustomizer(_ customizer: Fortface.FortfaceCustomizer)
   public static func setCustomization(_ customization: Swift.String)
-  public static func isStart() -> Swift.Bool
+  public static func setCustomization(json: [Swift.String : Any])
   public static func initializeFortface(isDebugMode: Swift.Bool) throws
   @inline(never) public static func integrityCheckpoint()
   @objc deinit
@@ -63,10 +62,6 @@ public enum ScreenOrientationEnum {
 }
 public struct ScreenOrientation {
   public var mode: Fortface.ScreenOrientationEnum
-}
-public struct NetworkInfoModel : Swift.Codable {
-  public func encode(to encoder: any Swift.Encoder) throws
-  public init(from decoder: any Swift.Decoder) throws
 }
 public struct InstructionsIcon {
   public var color: UIKit.UIColor
@@ -122,20 +117,6 @@ public struct CancelButton {
   public var enable: Swift.Bool
   public var iconColor: UIKit.UIColor
 }
-@objc @_inheritsConvenienceInitializers @_hasMissingDesignatedInitializers @_Concurrency.MainActor @preconcurrency public class SDKLoadView : UIKit.UIView {
-  @_Concurrency.MainActor @preconcurrency @objc override dynamic public func layoutSubviews()
-  @objc deinit
-}
-@objc @_hasMissingDesignatedInitializers @_Concurrency.MainActor @preconcurrency public class InstructionsViewController : UIKit.UIViewController {
-  @_Concurrency.MainActor @preconcurrency public init(isScreenAbove7Inches: Swift.Bool)
-  @_Concurrency.MainActor @preconcurrency @objc override dynamic public func viewDidLoad()
-  @_Concurrency.MainActor @preconcurrency @objc override dynamic public func viewDidLayoutSubviews()
-  @objc deinit
-}
-public struct CameraParametersInfo : Swift.Codable {
-  public func encode(to encoder: any Swift.Encoder) throws
-  public init(from decoder: any Swift.Decoder) throws
-}
 public enum Action : Swift.String {
   case capture
   case cancel
@@ -166,13 +147,6 @@ public enum ActionError : Swift.String, Swift.Decodable {
   public var data: Foundation.Data?
   public var action: Fortface.Action?
   public var sessionDetails: Foundation.Data?
-  public func finishFortfaceSDK(result: Foundation.Data?, action: Fortface.Action?)
-  @objc deinit
-}
-extension Fortface.DocCameraViewController : AVFoundation.AVCaptureVideoDataOutputSampleBufferDelegate {
-  @_Concurrency.MainActor @preconcurrency @objc dynamic public func captureOutput(_ output: AVFoundation.AVCaptureOutput, didOutput sampleBuffer: CoreMedia.CMSampleBuffer, from connection: AVFoundation.AVCaptureConnection)
-}
-@_hasMissingDesignatedInitializers open class ValidationCallbackHandler {
   @objc deinit
 }
 public enum ScreenModeEnum {
@@ -249,18 +223,6 @@ public struct GradientButtonStyle {
   public var usesGradient: Swift.Bool
   public init()
 }
-@_hasMissingDesignatedInitializers public class ImageProvider {
-  public static func image(named: Swift.String) -> UIKit.UIImage?
-  @objc deinit
-}
-@_hasMissingDesignatedInitializers public class MetricInfo {
-  public static var lastYaw: Swift.Double
-  public static var lastRoll: Swift.Double
-  public static var lastPitch: Swift.Double
-  public static var lastDistance: Swift.Double
-  public static var lastEyesDistance: Swift.Double
-  @objc deinit
-}
 open class FortfaceCustomizer {
   public init()
   public var cancelButton: Fortface.CancelButton
@@ -303,75 +265,6 @@ open class FortfaceCustomizer {
 public protocol IFortfaceEngine {
   func finishedSessionEngine(sessionEngineResult: Fortface.SessionEngineResult)
 }
-public struct RSAKey {
-}
-public struct AESKey {
-  public init(aesIv: Foundation.Data, aes256Key: Foundation.Data)
-  public static func generateAESKey(publicKey: Swift.String) -> Fortface.AESKey?
-  public func getFullAesKey() -> Foundation.Data
-}
-public enum FlatOrientation {
-  case notFlat
-  case portraitFlat
-  case landscapeLeftFlat
-  case landscapeRightFlat
-  case landscapeLeft
-  case landscapeRight
-  public var isLandscapeFlat: Swift.Bool {
-    get
-  }
-  public var isLandscape: Swift.Bool {
-    get
-  }
-  public var isFlat: Swift.Bool {
-    get
-  }
-  public var isLeftLandscape: Swift.Bool {
-    get
-  }
-  public static func == (a: Fortface.FlatOrientation, b: Fortface.FlatOrientation) -> Swift.Bool
-  public func hash(into hasher: inout Swift.Hasher)
-  public var hashValue: Swift.Int {
-    get
-  }
-}
-final public class FlatOrientationMonitor {
-  final public var baseValueZ: Swift.Double
-  final public var onOrientationUpdate: ((Fortface.FlatOrientation, Swift.Double, Swift.Double) -> Swift.Void)?
-  final public var debugLogsEnabled: Swift.Bool
-  final public var isReceivingContinuousUpdates: Swift.Bool {
-    get
-  }
-  public init(baseValueZ: Swift.Double = 0.85)
-  final public func start()
-  final public func stop()
-  final public func refreshCurrentOrientation()
-  @objc deinit
-}
-public class DocumentTypeFactory {
-  public init()
-  public func create(doc: Fortface.DocumentTypeEnum) -> Fortface.DocumentType
-  @objc deinit
-}
-public enum qrcodePosition : Swift.String {
-  case left, right, center, middle, top, bottom
-  public init?(rawValue: Swift.String)
-  public typealias RawValue = Swift.String
-  public var rawValue: Swift.String {
-    get
-  }
-}
-public enum DocEvaluation {
-  case positioned, misaligned, docFar, docNear, autoCapture, isManualMode, noDoc, noRef, capturing, wrongDocFace
-  public static func == (a: Fortface.DocEvaluation, b: Fortface.DocEvaluation) -> Swift.Bool
-  public func hash(into hasher: inout Swift.Hasher)
-  public var hashValue: Swift.Int {
-    get
-  }
-}
-public protocol IFortfaceInteraction : AnyObject {
-  func finishFortfaceSDK(result: Foundation.Data?, action: Fortface.Action?)
-}
 @_hasMissingDesignatedInitializers open class FortfaceManagerSession {
   public static func start(engine: any Fortface.IFortfaceEngine, sessionId: Swift.String, sessionKey: Swift.String, orientationManager: any Fortface.IFortfaceOrientationManager, getGeolocation: Swift.Bool = false)
   @available(*, deprecated, message: "em futuras releases, previousDocType e documentTypes serão descontinuados")
@@ -380,38 +273,11 @@ public protocol IFortfaceInteraction : AnyObject {
   public static func startUploadDocSessionEngine(engine: any Fortface.IFortfaceEngine, sessionId: Swift.String, sessionKey: Swift.String, documentTypes: [Fortface.DocumentTypeEnum], openPhotoGalery: Swift.Bool, instructionsTime: Swift.Int? = nil, previousDocType: Fortface.DocumentTypeEnum? = nil, getGeolocation: Swift.Bool = false)
   @objc deinit
 }
-extension Foundation.NSNotification.Name {
-  public static let fortfaceDocLandscapeFlatOverlayStateDidChange: Foundation.Notification.Name
-}
-@objc @_hasMissingDesignatedInitializers @_Concurrency.MainActor @preconcurrency public class DocCameraViewController : UIKit.UIViewController {
-  @_Concurrency.MainActor @preconcurrency public static let flatOverlayStateUserInfoKey: Swift.String
-  @objc deinit
-  @_Concurrency.MainActor @preconcurrency @objc dynamic public init()
-  @_Concurrency.MainActor @preconcurrency @objc override dynamic public func viewDidLoad()
-  @_Concurrency.MainActor @preconcurrency @objc override dynamic public func viewWillAppear(_ animated: Swift.Bool)
-  @_Concurrency.MainActor @preconcurrency @objc override dynamic public func viewWillDisappear(_ animated: Swift.Bool)
-  @_Concurrency.MainActor @preconcurrency @objc override dynamic public func viewWillTransition(to size: CoreFoundation.CGSize, with coordinator: any UIKit.UIViewControllerTransitionCoordinator)
-  @_Concurrency.MainActor @preconcurrency @objc override dynamic public func viewDidLayoutSubviews()
-  @_Concurrency.MainActor @preconcurrency public func setupCaptureLoad(strokeColor: UIKit.UIColor, strokeWidth: CoreFoundation.CGFloat)
-  @_Concurrency.MainActor @preconcurrency public func resetCaptureLoad()
-  @_Concurrency.MainActor @preconcurrency public func hideLoad(isHidden: Swift.Bool)
-}
 public enum DocumentTypeEnum : Swift.String {
   case RG_FRONT, CNH_FRONT, RG_BACK, CNH_BACK, PASSAPORT, UNDEFINED, DIGITAL_CNH, DOC_NOT_FOUND, DOCUMENT, CHN_OPEN_BACK, CHN_OPEN
   public init?(rawValue: Swift.String)
   public typealias RawValue = Swift.String
   public var rawValue: Swift.String {
-    get
-  }
-}
-@_hasMissingDesignatedInitializers public class DocumentType {
-  @objc deinit
-}
-public enum Evaluation {
-  case positioned, noFace, noFaceYaw, faceFar, faceNear, facePitchIsUp, facePitchIsDown, faceBrightnessLow, faceBrightnessHigh, faceBrightnessOk, faceOk, faceCenterLeft, faceCenterRight, faceCenterUp, faceCenterDown, faceRollRight, faceRollLeft
-  public static func == (a: Fortface.Evaluation, b: Fortface.Evaluation) -> Swift.Bool
-  public func hash(into hasher: inout Swift.Hasher)
-  public var hashValue: Swift.Int {
     get
   }
 }
@@ -490,22 +356,6 @@ public struct UploadDocMessages {
   public var setUploadDocPreviewContinueButtonTextColor: UIKit.UIColor
   public var continueGradientStyle: Fortface.GradientButtonStyle
 }
-@objc @_hasMissingDesignatedInitializers @_Concurrency.MainActor @preconcurrency public class DocConfirmViewController : UIKit.UIViewController {
-  @_Concurrency.MainActor @preconcurrency public var capturedImage: UIKit.UIImage?
-  @_Concurrency.MainActor @preconcurrency public var rawCapturedImage: UIKit.UIImage?
-  @_Concurrency.MainActor @preconcurrency public var forceLandscapeFlat: Swift.Bool
-  @_Concurrency.MainActor @preconcurrency public var forcedFlatOrientation: Fortface.FlatOrientation?
-  @_Concurrency.MainActor @preconcurrency @objc dynamic public init()
-  @_Concurrency.MainActor @preconcurrency @objc override dynamic public func viewDidLoad()
-  @objc deinit
-  @_Concurrency.MainActor @preconcurrency @objc override dynamic public func viewWillAppear(_ animated: Swift.Bool)
-  @_Concurrency.MainActor @preconcurrency @objc override dynamic public func viewDidAppear(_ animated: Swift.Bool)
-  @_Concurrency.MainActor @preconcurrency @objc override dynamic public func viewWillDisappear(_ animated: Swift.Bool)
-  @_Concurrency.MainActor @preconcurrency @objc override dynamic public func viewWillTransition(to size: CoreFoundation.CGSize, with coordinator: any UIKit.UIViewControllerTransitionCoordinator)
-  @_Concurrency.MainActor @preconcurrency @objc override dynamic public func viewDidLayoutSubviews()
-  @_Concurrency.MainActor @preconcurrency public func setupLoadTryAgain(strokeColor: UIKit.UIColor, strokeWidth: CoreFoundation.CGFloat)
-  @_Concurrency.MainActor @preconcurrency public func setupLoad(strokeColor: UIKit.UIColor, strokeWidth: CoreFoundation.CGFloat)
-}
 extension Fortface.ScreenOrientationEnum : Swift.Equatable {}
 extension Fortface.ScreenOrientationEnum : Swift.Hashable {}
 extension Fortface.CancelPositionEnum : Swift.Equatable {}
@@ -518,15 +368,6 @@ extension Fortface.ActionError : Swift.Hashable {}
 extension Fortface.ActionError : Swift.RawRepresentable {}
 extension Fortface.ScreenModeEnum : Swift.Equatable {}
 extension Fortface.ScreenModeEnum : Swift.Hashable {}
-extension Fortface.FlatOrientation : Swift.Equatable {}
-extension Fortface.FlatOrientation : Swift.Hashable {}
-extension Fortface.qrcodePosition : Swift.Equatable {}
-extension Fortface.qrcodePosition : Swift.Hashable {}
-extension Fortface.qrcodePosition : Swift.RawRepresentable {}
-extension Fortface.DocEvaluation : Swift.Equatable {}
-extension Fortface.DocEvaluation : Swift.Hashable {}
 extension Fortface.DocumentTypeEnum : Swift.Equatable {}
 extension Fortface.DocumentTypeEnum : Swift.Hashable {}
 extension Fortface.DocumentTypeEnum : Swift.RawRepresentable {}
-extension Fortface.Evaluation : Swift.Equatable {}
-extension Fortface.Evaluation : Swift.Hashable {}
