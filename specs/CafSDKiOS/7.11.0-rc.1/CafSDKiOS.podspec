@@ -2,10 +2,10 @@ Pod::Spec.new do |s|
   s.name             = 'CafSDKiOS'
   s.version          = '7.11.0-rc.1'
   s.summary          = 'Caf iOS SDK'
-  s.homepage         = 'https://github.com/combateafraude/iOS'
+  s.homepage         = 'https://github.com/combateafraude/caf-ios-sdk'
   s.license          = { :type => 'MIT', :file => 'LICENSE' }
   s.author           = { 'Caf' => 'service@caf.io' }
-  s.source           = { :git => 'https://github.com/combateafraude/iOS.git', :tag => s.version.to_s }
+  s.source           = { :git => 'https://github.com/combateafraude/caf-ios-sdk.git', :tag => s.version.to_s }
 
   s.ios.deployment_target = '15.0'
   s.swift_version = '5.0'
@@ -83,10 +83,10 @@ Pod::Spec.new do |s|
     sc.dependency 'CafSDKiOS/CerttaBase'
   end
 
-  # s.subspec 'CafFaceLivenessLite' do |cfl|
-  #   cfl.vendored_frameworks = 'CafFacelivenessLite/CafFaceLivenessLite.xcframework'
-  #   cfl.dependency 'iProov', '13.2.0'
-  # end
+  s.subspec 'CafFaceLivenessLite' do |cfl|
+    cfl.vendored_frameworks = 'CafFacelivenessLite/CafFaceLivenessLite.xcframework'
+    cfl.dependency 'iProov', '13.2.0'
+  end
   
 
   # --- Bridges --- #
